@@ -7,24 +7,30 @@ function dateOK(s) {
 }
 export function normalize(data,today) {
   if(!data || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(data.id)||!['cs','en'].includes(data.lang)) return;
-  for(const [key,max] of [['dog',80],['owner',100],['email',200]]) {
+  for(const [key,max] of [['dog',80],['owner',100],['email',200],['phone',32]]) {
     if(typeof data[key]!=='string'||!data[key].trim()||data[key].length>max) return;
     data[key]=data[key].trim();
   }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)||!dateOK(data.arrival)||data.arrival<today) return;
+  const digits=data.phone.replace(/[^0-9]/g,'');
+  if(!/^\+?[0-9 ()-]+$/.test(data.phone)||digits.length<7||digits.length>15||!['small','medium','large'].includes(data.dogSize)) return;
   if(data.service==='daycare') {
     if([0,6].includes(new Date(data.arrival+'T12:00:00Z').getUTCDay())) return;
-    return {...data,departure:data.arrival,arrivalSlot:'07:00–09:00',departureSlot:'≤19:00'};
+    if(![data.dayArrival,data.dayDeparture].every(t=>typeof t==='string' && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(t))) return;
+    if(data.dayArrival<'07:00'||data.dayArrival>'09:00'||data.dayDeparture<=data.dayArrival||data.dayDeparture>'19:00') return;
+    return {...data,departure:data.arrival,arrivalSlot:data.dayArrival,departureSlot:data.dayDeparture};
   }
   if(data.service==='hotel'&&dateOK(data.departure)&&data.departure>data.arrival&&slots.includes(data.arrivalSlot)&&slots.includes(data.departureSlot)) return data;
 }
-const fields=['id','service','arrival','departure','arrivalSlot','departureSlot','dog','owner','email','lang'];
+const fields=['id','service','arrival','departure','arrivalSlot','departureSlot','dog','owner','email','lang','phone','dogSize'];
 const states={pending:'Čeká / Pending',confirmed:'Potvrzeno / Confirmed',declined:'Odmítnuto / Declined',cancelled:'Zrušeno / Cancelled'};
 function dashboard(rows) {
   const cards=rows.map(b=>{
     const ref=b.id.slice(0,8).toUpperCase();
+    const size={small:'Malý / Small',medium:'Střední / Medium',large:'Velký / Large'}[b.dogSize] || '—';
+    const contact=b.phone ? '<a href="tel:'+html(b.phone.replace(/[^0-9+]/g,''))+'">'+html(b.phone)+'</a>' : '—';
     const actions=Object.entries(states).filter(([k])=>b.status==='pending'?['confirmed','declined'].includes(k):b.status==='confirmed'&&k==='cancelled').map(([k,label])=>'<button name="status" value="'+k+'">'+label+'</button>').join(' ');
-    return '<article><h2>'+html(b.dog)+' · '+(b.service==='hotel'?'Hotel':'Školka / Daycare')+'</h2><p>'+html(b.arrival+' '+b.arrivalSlot+' → '+b.departure+' '+b.departureSlot)+'</p><p>'+html(b.owner)+' · <a href="mailto:'+encodeURIComponent(b.email)+'">'+html(b.email)+'</a> · '+html(b.lang.toUpperCase())+'</p><p>'+html(states[b.status])+' · '+ref+'</p><form method="post"><input type="hidden" name="id" value="'+html(b.id)+'"><input type="hidden" name="before" value="'+html(b.status)+'">'+actions+'</form></article>';
+    return '<article><h2>'+html(b.dog)+' · '+(b.service==='hotel'?'Hotel':'Školka / Daycare')+'</h2><p>Velikost / Size · '+html(size)+'</p><p>Telefon / Phone · '+contact+'</p><p>Příjezd / Arrival · '+html(b.arrival+' '+b.arrivalSlot+' · Odjezd / Departure · '+b.departure+' '+b.departureSlot)+'</p><p>'+html(b.owner)+' · <a href="mailto:'+encodeURIComponent(b.email)+'">'+html(b.email)+'</a> · '+html(b.lang.toUpperCase())+'</p><p>'+html(states[b.status])+' · '+ref+'</p><form method="post"><input type="hidden" name="id" value="'+html(b.id)+'"><input type="hidden" name="before" value="'+html(b.status)+'">'+actions+'</form></article>';
   });
   return '<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rezervace · Reservations</title><style>body{background:#f7f6ec;color:#193f34;font:17px/1.5 system-ui;max-width:65rem;margin:auto;padding:2rem}article{padding:1rem 1.5rem;background:white;border-bottom:1px solid #ccc}button{padding:.5rem;cursor:pointer}a{color:inherit}</style><h1>Rezervace / Reservations</h1><p>Před potvrzením ověřte dostupnost a odpovězte klientovi e-mailem. / Check availability and email the customer your decision.</p>'+ (cards.join('')||'<p>Žádné žádosti / No requests yet.</p>')+'</html>';
 }

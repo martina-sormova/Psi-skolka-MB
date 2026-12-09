@@ -25,3 +25,5 @@ Psí školka MB service, price, contact and team pages and Arlet Star supplied t
 - https://www.psiskolkamb.cz/kopie-cenik
 - https://www.psiskolkamb.cz/o-nas
 - https://www.arletstar.cz/
+
+For databases initialized before contact phone and dog size were added, apply backend/upgrade-contact-size.sql once before deploying the updated Worker. Fresh databases use schema.sql directly.
