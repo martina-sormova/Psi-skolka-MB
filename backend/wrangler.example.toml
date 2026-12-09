@@ -1,0 +1,9 @@
+name = "psi-skolka-reservations"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+[vars]
+WEB_ORIGIN = "https://martina-sormova.github.io"
+[[d1_databases]]
+binding = "DB"
+database_name = "psi-skolka-reservations"
+database_id = "REPLACE_WITH_DATABASE_ID"

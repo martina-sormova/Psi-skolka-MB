@@ -1,0 +1,4 @@
+backend/wrangler.toml
+.dev.vars
+.wrangler/
+node_modules/
